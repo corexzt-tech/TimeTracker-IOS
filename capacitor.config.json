@@ -1,0 +1,5 @@
+{
+  "appId": "org.vixath.timetracker",
+  "appName": "TimeTracker",
+  "webDir": "dist"
+}
