@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/TimeTracker-IOS/sw.js', { scope: '/TimeTracker-IOS/' })})}
