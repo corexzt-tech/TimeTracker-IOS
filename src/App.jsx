@@ -124,7 +124,7 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
     });
     
     const _inPocket = _advance - _expense;
-    const _net = _gross - _advance - _expense;
+    const _net = _gross - _advance;
     return { gross: _gross, totalHours: _hours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _inPocket, net: _net };
   }, [currentMonthRecords]);
 
