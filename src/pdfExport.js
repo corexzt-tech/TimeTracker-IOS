@@ -23,8 +23,11 @@ export function exportPDF(records, monthString, currency, rates, lang) {
   // Title
   doc.text(`${getTranslation('report', lang)} - ${monthString}`, 14, 22);
 
+  // Sort records chronologically (ascending) for the PDF
+  const sortedRecords = [...records].sort((a, b) => new Date(a.date) - new Date(b.date));
+
   // 1. Work Shifts Table
-  const workRecords = records.filter(r => r.type === 'work');
+  const workRecords = sortedRecords.filter(r => r.type === 'work');
   const workBody = workRecords.map(r => {
     const timeStr = (r.details?.start && r.details?.end) ? `${r.details.start} - ${r.details.end}` : '-';
     const lunchStr = r.details?.lunch !== undefined ? String(r.details.lunch) : '-';
@@ -62,7 +65,7 @@ export function exportPDF(records, monthString, currency, rates, lang) {
   doc.text(`${getTranslation('total_hours', lang)}: ${totalHours.toFixed(1)}`, 14, finalY + 10);
   
   // 2. Advances Table
-  const advanceRecords = records.filter(r => r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс'));
+  const advanceRecords = sortedRecords.filter(r => r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс'));
   const advBody = advanceRecords.map(r => {
     const converted = r.amount * (rates[currency] || 1);
     return [
