@@ -1,4 +1,10 @@
 export const translations = {
+  settings: { uk: 'Налаштування', cs: 'Nastavení', en: 'Settings', ru: 'Настройки' },
+  language: { uk: 'Мова', cs: 'Jazyk', en: 'Language', ru: 'Язык' },
+  currency: { uk: 'Валюта', cs: 'Měna', en: 'Currency', ru: 'Валюта' },
+  telegram_bot: { uk: 'Telegram Бот', cs: 'Telegram Bot', en: 'Telegram Bot', ru: 'Telegram Бот' },
+  bot_token: { uk: 'Токен бота', cs: 'Token bota', en: 'Bot token', ru: 'Токен бота' },
+
   analytics: { uk: 'Аналітика', cs: 'Analytika', en: 'Analytics', ru: 'Аналитика' },
   expenses: { uk: 'Витрати', cs: 'Výdaje', en: 'Expenses', ru: 'Расходы' },
   dashboard: { uk: 'Дашборд', cs: 'Nástěnka', en: 'Dashboard', ru: 'Дашборд' },

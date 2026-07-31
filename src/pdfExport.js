@@ -11,7 +11,7 @@ const getTranslation = (key, lang) => {
   return key;
 };
 
-export function exportPDF(records, monthString, currency, rates, lang) {
+export function exportPDF(records, monthString, currency, rates, lang, returnAsBlob = false) {
   const doc = new jsPDF();
   
   // Register OpenSans font for Cyrillic support
@@ -123,5 +123,8 @@ export function exportPDF(records, monthString, currency, rates, lang) {
   doc.setFontSize(12);
   doc.text(`${getTranslation('total_advances', lang)}: ${totalAdvances.toFixed(2)} ${currency}`, 14, finalY2 + 10);
 
+  if (returnAsBlob) {
+    return doc.output('blob');
+  }
   doc.save(`${getTranslation('report', lang)}_${monthString}.pdf`);
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, WalletCards, Coffee, Gamepad2, Palmtree, Banknote, Package, ChevronLeft, ChevronRight, Trash2, Clock, CheckCircle2, TrendingUp, TrendingDown, LayoutDashboard, FileDown } from 'lucide-react';
+import { Plus, WalletCards, Coffee, Gamepad2, Palmtree, Banknote, Package, ChevronLeft, ChevronRight, Trash2, Clock, CheckCircle2, TrendingUp, TrendingDown, LayoutDashboard, FileDown, Settings } from 'lucide-react';
 import { useTranslation } from './i18n';
 import { exportPDF } from './pdfExport';
 import './index.css';
@@ -23,6 +23,90 @@ function App() {
   const [currency, setCurrency] = useState('CZK');
   const [rates, setRates] = useState({ CZK: 1, UAH: 1.7, USD: 0.043, EUR: 0.04 });
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [telegramToken, setTelegramToken] = useState(() => localStorage.getItem('timeTrackerBotToken') || '');
+
+  useEffect(() => {
+    localStorage.setItem('timeTrackerBotToken', telegramToken);
+  }, [telegramToken]);
+
+  useEffect(() => {
+    if (!telegramToken) return;
+    let offset = 0;
+    let isPolling = true;
+    
+    const poll = async () => {
+      if (!isPolling) return;
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${telegramToken}/getUpdates?offset=${offset}&timeout=5`);
+        const data = await res.json();
+        if (data.ok && data.result.length > 0) {
+          for (let update of data.result) {
+            offset = update.update_id + 1;
+            
+            const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
+            const text = update.message?.text;
+            const cbData = update.callback_query?.data;
+            
+            if (text === '/start') {
+              await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  chat_id: chatId,
+                  text: 'Оберіть мову / Choose language:',
+                  reply_markup: {
+                    inline_keyboard: [
+                      [{ text: 'Українська', callback_data: 'lang_uk' }, { text: 'Čeština', callback_data: 'lang_cs' }],
+                      [{ text: 'English', callback_data: 'lang_en' }, { text: 'Русский', callback_data: 'lang_ru' }]
+                    ]
+                  }
+                })
+              });
+            } else if (cbData && cbData.startsWith('lang_')) {
+              const selectedLang = cbData.split('_')[1];
+              await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  chat_id: chatId,
+                  text: 'Мову обрано! / Language selected!',
+                  reply_markup: {
+                    inline_keyboard: [[{ text: 'Отримати звіт 📄', callback_data: `report_${selectedLang}` }]]
+                  }
+                })
+              });
+            } else if (cbData && cbData.startsWith('report_')) {
+              const selectedLang = cbData.split('_')[1];
+              
+              // We need to filter for current month based on what is in state
+              const monthString = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+              const currentYearMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+              const currentMonthRecords = records.filter(r => r.date.startsWith(currentYearMonth)).sort((a, b) => new Date(b.date) - new Date(a.date));
+              
+              const pdfBlob = exportPDF(currentMonthRecords, monthString, currency, rates, selectedLang, true);
+              
+              const formData = new FormData();
+              formData.append('chat_id', chatId);
+              formData.append('document', pdfBlob, `Report_${monthString}.pdf`);
+              
+              await fetch(`https://api.telegram.org/bot${telegramToken}/sendDocument`, {
+                method: 'POST',
+                body: formData
+              });
+            }
+          }
+        }
+      } catch (err) {}
+      
+      if (isPolling) {
+        setTimeout(poll, 3000);
+      }
+    };
+    
+    poll();
+    return () => { isPolling = false; };
+  }, [telegramToken, records, currency, rates]);
+
 
   useEffect(() => {
     localStorage.setItem('timeTrackerRecords', JSON.stringify(records));
@@ -63,14 +147,7 @@ function App() {
 
   return (
     <div className="app-container">
-      <div style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', zIndex: 50 }}>
-        <select className="sleek-select" value={lang} onChange={e => setLang(e.target.value)} style={{ padding: '0.4rem 0.8rem', fontSize: '0.9rem' }}>
-          <option value="uk">UA</option>
-          <option value="cs">CS</option>
-          <option value="en">EN</option>
-          <option value="ru">RU</option>
-        </select>
-      </div>
+      
 
       <div className="content-area">
         {activeTab === 'analytics' && (
@@ -93,6 +170,17 @@ function App() {
         {activeTab === 'addExpense' && (
           <AddExpenseView t={t} addRecord={addRecord} />
         )}
+        {activeTab === 'settings' && (
+          <SettingsView 
+            t={t}
+            lang={lang}
+            setLang={setLang}
+            currency={currency}
+            setCurrency={setCurrency}
+            telegramToken={telegramToken}
+            setTelegramToken={setTelegramToken}
+          />
+        )}
       </div>
 
       <nav className="floating-dock">
@@ -108,6 +196,10 @@ function App() {
         <button className={activeTab === 'addExpense' ? 'active' : ''} onClick={() => setActiveTab('addExpense')}>
           <WalletCards size={24} strokeWidth={2.5} />
           <span>{t('expenses')}</span>
+        </button>
+        <button className={activeTab === 'settings' ? 'active' : ''} onClick={() => setActiveTab('settings')}>
+          <Settings size={24} strokeWidth={2.5} />
+          <span>{t('settings')}</span>
         </button>
       </nav>
     </div>
@@ -442,6 +534,52 @@ function AddExpenseView({ t, addRecord }) {
             </button>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+
+function SettingsView({ t, lang, setLang, currency, setCurrency, telegramToken, setTelegramToken }) {
+  return (
+    <div className="fade-in">
+      <header className="dashboard-header">
+        <div className="header-title">
+          <h1>{t('settings')}</h1>
+        </div>
+      </header>
+      
+      <div className="modern-form">
+        <div className="form-group">
+          <label>{t('language')}</label>
+          <select className="sleek-select" style={{width: '100%', padding: '1rem'}} value={lang} onChange={e => setLang(e.target.value)}>
+            <option value="uk">Українська</option>
+            <option value="cs">Čeština</option>
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+          </select>
+        </div>
+        
+        <div className="form-group">
+          <label>{t('currency')}</label>
+          <select className="sleek-select" style={{width: '100%', padding: '1rem'}} value={currency} onChange={e => setCurrency(e.target.value)}>
+            <option value="CZK">CZK</option>
+            <option value="UAH">UAH</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+          </select>
+        </div>
+
+        <div className="form-group" style={{marginTop: '2rem'}}>
+          <label>{t('telegram_bot')}</label>
+          <input 
+            type="text" 
+            placeholder={t('bot_token')} 
+            value={telegramToken} 
+            onChange={e => setTelegramToken(e.target.value)} 
+          />
+          <p style={{fontSize: '0.8rem', opacity: 0.7, marginTop: '0.5rem'}}>Надішліть /start вашому боту, щоб отримати меню.</p>
+        </div>
       </div>
     </div>
   );
