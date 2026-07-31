@@ -104,14 +104,28 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
     return records.filter(r => r.date.startsWith(currentYearMonth)).sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [records, currentYearMonth]);
 
-  const { gross, expenses, net } = useMemo(() => {
+  const { gross, totalHours, advanceAmount, expenseAmount, inPocket, net } = useMemo(() => {
     let _gross = 0;
-    let _expenses = 0; // includes advances and expenses
+    let _hours = 0;
+    let _advance = 0;
+    let _expense = 0;
+    
     currentMonthRecords.forEach(r => {
-      if (r.type === 'work') _gross += r.amount;
-      if (r.type === 'expense' || r.type === 'advance') _expenses += r.amount;
+      if (r.type === 'work') {
+        _gross += r.amount;
+        if (r.details?.hours) _hours += r.details.hours;
+      }
+      
+      const isAdvance = r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс');
+      const isExpense = r.type === 'expense' && !isAdvance;
+      
+      if (isAdvance) _advance += r.amount;
+      if (isExpense) _expense += r.amount;
     });
-    return { gross: _gross, expenses: _expenses, net: _gross - _expenses };
+    
+    const _inPocket = _advance - _expense;
+    const _net = _gross - _advance - _expense;
+    return { gross: _gross, totalHours: _hours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _inPocket, net: _net };
   }, [currentMonthRecords]);
 
   const formatMonth = (date) => {
@@ -136,18 +150,35 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
         <button className="icon-btn" onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}>→</button>
       </div>
 
+      <div className="summary-card hours">
+        <div className="card-title">Відпрацьовано годин</div>
+        <div className="card-value amount-neutral">{totalHours.toFixed(1)} год</div>
+      </div>
+
       <div className="summary-card gross">
         <div className="card-title">Зароблено не чистими</div>
         <div className="card-value amount-positive">{formatMoney(gross)}</div>
       </div>
 
+      <div className="summary-card advances">
+        <div className="card-title">Отримано авансів</div>
+        <div className="card-value amount-neutral">{formatMoney(advanceAmount)}</div>
+      </div>
+
       <div className="summary-card expenses">
-        <div className="card-title">Аванси та витрати</div>
-        <div className="card-value amount-negative">-{formatMoney(expenses)}</div>
+        <div className="card-title">Витрати</div>
+        <div className="card-value amount-negative">-{formatMoney(expenseAmount)}</div>
+      </div>
+
+      <div className="summary-card in-pocket">
+        <div className="card-title">У кишені</div>
+        <div className={`card-value ${inPocket >= 0 ? 'amount-positive' : 'amount-negative'}`}>
+          {inPocket >= 0 ? '+' : ''}{formatMoney(inPocket)}
+        </div>
       </div>
 
       <div className="summary-card net-pay">
-        <div className="card-title">Зароблено чистими</div>
+        <div className="card-title">Залишок до виплати (Чистими)</div>
         <div className="card-value amount-positive">{formatMoney(net)}</div>
       </div>
 
@@ -161,7 +192,7 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
               <div className="item-details">
                 <h4>
                   {record.type === 'work' ? 'Відпрацьовано' : 
-                   record.type === 'advance' ? 'Аванс' : 
+                   (record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс')) ? 'Аванс' : 
                    record.details?.category || 'Витрата'}
                 </h4>
                 <p>

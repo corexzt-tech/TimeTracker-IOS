@@ -146,6 +146,9 @@ h3 { font-size: 1.1rem; font-weight: 500; color: var(--text-secondary); margin-b
 }
 .summary-card.gross { border-color: rgba(59, 130, 246, 0.3); }
 .summary-card.expenses { border-color: rgba(239, 68, 68, 0.3); }
+.summary-card.advances { border-color: rgba(245, 158, 11, 0.3); }
+.summary-card.in-pocket { border-color: rgba(139, 92, 246, 0.3); }
+.summary-card.hours { border-color: rgba(148, 163, 184, 0.3); }
 
 .card-title {
   color: var(--text-secondary);
@@ -162,6 +165,7 @@ h3 { font-size: 1.1rem; font-weight: 500; color: var(--text-secondary); margin-b
 }
 .amount-positive { color: var(--success); }
 .amount-negative { color: var(--danger); }
+.amount-neutral { color: var(--text-primary); }
 
 /* History List */
 .history-list {
