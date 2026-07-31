@@ -61,8 +61,41 @@ export function exportPDF(records, monthString, currency, rates, lang) {
   });
   
   const finalY = doc.lastAutoTable.finalY || 36;
-  doc.setFontSize(12);
-  doc.text(`${getTranslation('total_hours', lang)}: ${totalHours.toFixed(1)}`, 14, finalY + 10);
+  
+  // 1.5 Summary by Rate Table
+  const rateTotals = {};
+  workRecords.forEach(r => {
+    const rate = r.details?.rate || 0;
+    const hrs = r.details?.hours || 0;
+    if (!rateTotals[rate]) rateTotals[rate] = 0;
+    rateTotals[rate] += hrs;
+  });
+  
+  const rateBody = Object.keys(rateTotals).map(rate => {
+    return [
+      String(rate),
+      rateTotals[rate].toFixed(1)
+    ];
+  });
+  
+  // Total summary row
+  rateBody.push([
+    { content: getTranslation('total_hours', lang), styles: { fontStyle: 'normal' } },
+    { content: totalHours.toFixed(1), styles: { fontStyle: 'normal' } }
+  ]);
+  
+  autoTable(doc, {
+    startY: finalY + 10,
+    head: [[
+      getTranslation('rate_hr', lang),
+      getTranslation('h', lang)
+    ]],
+    body: rateBody,
+    styles: { font: 'OpenSans' },
+    headStyles: { fontStyle: 'normal' }
+  });
+  
+  const finalYAfterRates = doc.lastAutoTable.finalY || finalY + 10;
   
   // 2. Advances Table
   const advanceRecords = sortedRecords.filter(r => r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс'));
@@ -76,16 +109,17 @@ export function exportPDF(records, monthString, currency, rates, lang) {
   
   const totalAdvances = advanceRecords.reduce((acc, r) => acc + (r.amount * (rates[currency] || 1)), 0);
   
-  doc.text(getTranslation('advances', lang), 14, finalY + 25);
+  doc.setFontSize(12);
+  doc.text(getTranslation('advances', lang), 14, finalYAfterRates + 20);
   autoTable(doc, {
-    startY: finalY + 30,
+    startY: finalYAfterRates + 25,
     head: [[getTranslation('date', lang), getTranslation('amount', lang)]],
     body: advBody,
     styles: { font: 'OpenSans' },
     headStyles: { fontStyle: 'normal' }
   });
   
-  const finalY2 = doc.lastAutoTable.finalY || finalY + 30;
+  const finalY2 = doc.lastAutoTable.finalY || finalYAfterRates + 25;
   doc.setFontSize(12);
   doc.text(`${getTranslation('total_advances', lang)}: ${totalAdvances.toFixed(2)} ${currency}`, 14, finalY2 + 10);
 
