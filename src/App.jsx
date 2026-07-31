@@ -98,22 +98,40 @@ function App() {
 }
 
 function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrentDate, formatMoney, deleteRecord }) {
+  const [hoursFilter, setHoursFilter] = useState('ALL');
+
   const currentYearMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
   
   const currentMonthRecords = useMemo(() => {
     return records.filter(r => r.date.startsWith(currentYearMonth)).sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [records, currentYearMonth]);
 
-  const { gross, totalHours, advanceAmount, expenseAmount, inPocket, net } = useMemo(() => {
+  const uniqueRates = useMemo(() => {
+    const rates = new Set();
+    currentMonthRecords.forEach(r => {
+      if (r.type === 'work' && r.details?.rate) {
+        rates.add(r.details.rate);
+      }
+    });
+    return Array.from(rates).sort((a, b) => a - b);
+  }, [currentMonthRecords]);
+
+  const { gross, totalHours, filteredHours, advanceAmount, expenseAmount, inPocket, net } = useMemo(() => {
     let _gross = 0;
     let _hours = 0;
+    let _filteredHours = 0;
     let _advance = 0;
     let _expense = 0;
     
     currentMonthRecords.forEach(r => {
       if (r.type === 'work') {
         _gross += r.amount;
-        if (r.details?.hours) _hours += r.details.hours;
+        if (r.details?.hours) {
+          _hours += r.details.hours;
+          if (hoursFilter === 'ALL' || r.details.rate === Number(hoursFilter)) {
+            _filteredHours += r.details.hours;
+          }
+        }
       }
       
       const isAdvance = r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс');
@@ -125,8 +143,8 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
     
     const _inPocket = _advance - _expense;
     const _net = _gross - _advance;
-    return { gross: _gross, totalHours: _hours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _inPocket, net: _net };
-  }, [currentMonthRecords]);
+    return { gross: _gross, totalHours: _hours, filteredHours: _filteredHours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _inPocket, net: _net };
+  }, [currentMonthRecords, hoursFilter]);
 
   const formatMonth = (date) => {
     return date.toLocaleString('uk-UA', { month: 'long', year: 'numeric' }).replace(/ р\./, '');
@@ -151,8 +169,29 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
       </div>
 
       <div className="summary-card hours">
-        <div className="card-title">Відпрацьовано годин</div>
-        <div className="card-value amount-neutral">{totalHours.toFixed(1)} год</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+          <div className="card-title" style={{ marginBottom: 0 }}>Відпрацьовано годин</div>
+          <select 
+            value={hoursFilter} 
+            onChange={e => setHoursFilter(e.target.value)}
+            style={{ 
+              background: 'rgba(255,255,255,0.1)', 
+              color: 'white', 
+              border: '1px solid rgba(255,255,255,0.2)', 
+              borderRadius: '4px', 
+              fontSize: '0.75rem', 
+              padding: '2px 5px',
+              outline: 'none',
+              backdropFilter: 'blur(10px)'
+            }}
+          >
+            <option value="ALL">Всі (Загальні)</option>
+            {uniqueRates.map(rate => (
+              <option key={rate} value={rate}>По {rate}</option>
+            ))}
+          </select>
+        </div>
+        <div className="card-value amount-neutral">{filteredHours.toFixed(1)} год</div>
       </div>
 
       <div className="summary-card gross">
