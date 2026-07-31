@@ -37,7 +37,7 @@ function App() {
     const poll = async () => {
       if (!isPolling) return;
       try {
-        const res = await fetch(`https://api.telegram.org/bot${telegramToken}/getUpdates?offset=${offset}&timeout=5`);
+        const res = await fetch(`https://api.telegram.org/bot${telegramToken}/getUpdates?offset=${offset}&timeout=30`);
         const data = await res.json();
         if (data.ok && data.result.length > 0) {
           for (let update of data.result) {
@@ -96,10 +96,15 @@ function App() {
             }
           }
         }
-      } catch (err) {}
+      } catch (err) {
+        if (isPolling) {
+          setTimeout(poll, 3000); // Retry after error
+          return;
+        }
+      }
       
       if (isPolling) {
-        setTimeout(poll, 3000);
+        poll(); // Immediate next long-poll request
       }
     };
     
@@ -541,6 +546,9 @@ function AddExpenseView({ t, addRecord }) {
 
 
 function SettingsView({ t, lang, setLang, currency, setCurrency, telegramToken, setTelegramToken }) {
+  // Use useState to avoid import conflicts, but since it's in the same file, useState is already imported at the top.
+  const [tokenInput, setTokenInput] = useState(telegramToken || '');
+
   return (
     <div className="fade-in">
       <header className="dashboard-header">
@@ -575,10 +583,32 @@ function SettingsView({ t, lang, setLang, currency, setCurrency, telegramToken, 
           <input 
             type="text" 
             placeholder={t('bot_token')} 
-            value={telegramToken} 
-            onChange={e => setTelegramToken(e.target.value)} 
+            value={tokenInput} 
+            onChange={e => setTokenInput(e.target.value)} 
+            disabled={!!telegramToken}
           />
           <p style={{fontSize: '0.8rem', opacity: 0.7, marginTop: '0.5rem'}}>Надішліть /start вашому боту, щоб отримати меню.</p>
+          
+          <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+            {!telegramToken ? (
+              <button 
+                className="btn-primary" 
+                style={{flex: 1}} 
+                onClick={() => setTelegramToken(tokenInput)}
+                disabled={!tokenInput}
+              >
+                Прив'язати
+              </button>
+            ) : (
+              <button 
+                className="btn-danger" 
+                style={{flex: 1, backgroundColor: 'var(--expense-color)', color: 'white', border: 'none', padding: '0.8rem', borderRadius: '1rem', fontWeight: 'bold'}} 
+                onClick={() => { setTelegramToken(''); setTokenInput(''); }}
+              >
+                Відв'язати
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
