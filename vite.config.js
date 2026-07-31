@@ -16,6 +16,8 @@ export default defineConfig({
         short_name: 'TimeTracker',
         description: 'Time Tracker for iPhone',
         theme_color: '#000000',
+        display: 'standalone',
+        background_color: '#000000',
         icons: [
           {
             src: 'favicon.svg',
@@ -23,6 +25,10 @@ export default defineConfig({
             type: 'image/svg+xml'
           }
         ]
+      },
+      devOptions: {
+        enabled: true,
+        type: 'module'
       }
     })
   ],

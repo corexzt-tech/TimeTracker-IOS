@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { BarChart3, Plus, WalletCards, Coffee, Gamepad2, Palmtree, Banknote, Package, ChevronLeft, ChevronRight, Trash2, Clock, CheckCircle2, TrendingUp, TrendingDown, LayoutDashboard } from 'lucide-react';
 import './index.css';
 
 const CURRENCIES = {
@@ -9,34 +10,28 @@ const CURRENCIES = {
 };
 
 function App() {
-  const [activeTab, setActiveTab] = useState('addWork');
+  const [activeTab, setActiveTab] = useState('analytics');
   
-  // Data State
   const [records, setRecords] = useState(() => {
     const saved = localStorage.getItem('timeTrackerRecords');
     return saved ? JSON.parse(saved) : [];
   });
   
-  // Settings & Context
   const [currency, setCurrency] = useState('CZK');
-  const [rates, setRates] = useState({ CZK: 1, UAH: 1.7, USD: 0.043, EUR: 0.04 }); // Fallback rates
+  const [rates, setRates] = useState({ CZK: 1, UAH: 1.7, USD: 0.043, EUR: 0.04 });
   const [currentDate, setCurrentDate] = useState(new Date());
 
-  // Persist records
   useEffect(() => {
     localStorage.setItem('timeTrackerRecords', JSON.stringify(records));
   }, [records]);
 
-  // Fetch exchange rates
   useEffect(() => {
     fetch('https://api.exchangerate-api.com/v4/latest/CZK')
       .then(res => res.json())
       .then(data => {
-        if(data && data.rates) {
-          setRates(data.rates);
-        }
+        if(data && data.rates) setRates(data.rates);
       })
-      .catch(err => console.log('Failed to fetch rates, using fallback.', err));
+      .catch(err => console.log('Failed to fetch rates', err));
   }, []);
 
   const addRecord = (record) => {
@@ -79,18 +74,19 @@ function App() {
         )}
       </div>
 
-      <nav className="bottom-nav">
-        <button className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
-          <div className="nav-icon">📊</div>
-          <div className="nav-text">Аналітика</div>
+      <nav className="floating-dock">
+        <button className={activeTab === 'analytics' ? 'active' : ''} onClick={() => setActiveTab('analytics')}>
+          <LayoutDashboard size={24} strokeWidth={2.5} />
+          <span>Аналітика</span>
         </button>
-        <button className={`nav-item ${activeTab === 'addWork' ? 'active' : ''}`} onClick={() => setActiveTab('addWork')}>
-          <div className="nav-icon main-add">+</div>
-          <div className="nav-text">Головна</div>
+        <button className="main-action" onClick={() => setActiveTab('addWork')}>
+          <div className="add-btn-inner">
+            <Plus size={32} strokeWidth={3} />
+          </div>
         </button>
-        <button className={`nav-item ${activeTab === 'addExpense' ? 'active' : ''}`} onClick={() => setActiveTab('addExpense')}>
-          <div className="nav-icon">💸</div>
-          <div className="nav-text">Витрати</div>
+        <button className={activeTab === 'addExpense' ? 'active' : ''} onClick={() => setActiveTab('addExpense')}>
+          <WalletCards size={24} strokeWidth={2.5} />
+          <span>Витрати</span>
         </button>
       </nav>
     </div>
@@ -109,19 +105,13 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
   const uniqueRates = useMemo(() => {
     const rates = new Set();
     currentMonthRecords.forEach(r => {
-      if (r.type === 'work' && r.details?.rate) {
-        rates.add(r.details.rate);
-      }
+      if (r.type === 'work' && r.details?.rate) rates.add(r.details.rate);
     });
     return Array.from(rates).sort((a, b) => a - b);
   }, [currentMonthRecords]);
 
   const { gross, totalHours, filteredHours, advanceAmount, expenseAmount, inPocket, net } = useMemo(() => {
-    let _gross = 0;
-    let _hours = 0;
-    let _filteredHours = 0;
-    let _advance = 0;
-    let _expense = 0;
+    let _gross = 0, _hours = 0, _filteredHours = 0, _advance = 0, _expense = 0;
     
     currentMonthRecords.forEach(r => {
       if (r.type === 'work') {
@@ -133,7 +123,6 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
           }
         }
       }
-      
       const isAdvance = r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс');
       const isExpense = r.type === 'expense' && !isAdvance;
       
@@ -141,9 +130,7 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
       if (isExpense) _expense += r.amount;
     });
     
-    const _inPocket = _advance - _expense;
-    const _net = _gross - _advance;
-    return { gross: _gross, totalHours: _hours, filteredHours: _filteredHours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _inPocket, net: _net };
+    return { gross: _gross, totalHours: _hours, filteredHours: _filteredHours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _advance - _expense, net: _gross - _advance };
   }, [currentMonthRecords, hoursFilter]);
 
   const formatMonth = (date) => {
@@ -151,100 +138,106 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
   };
 
   return (
-    <div>
-      <div className="top-bar">
-        <div className="currency-selector">
-          <select value={currency} onChange={e => setCurrency(e.target.value)}>
-            {Object.keys(CURRENCIES).map(c => (
-              <option key={c} value={c}>{c} - {CURRENCIES[c].name}</option>
-            ))}
-          </select>
+    <div className="fade-in">
+      <header className="dashboard-header">
+        <div className="header-title">
+          <h1>Дашборд</h1>
+          <p>Ваша фінансова картина</p>
         </div>
-      </div>
+        <select className="sleek-select" value={currency} onChange={e => setCurrency(e.target.value)}>
+          {Object.keys(CURRENCIES).map(c => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+      </header>
 
-      <div className="month-selector">
-        <button className="icon-btn" onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}>←</button>
+      <div className="month-controller">
+        <button onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}><ChevronLeft /></button>
         <h2>{formatMonth(currentDate)}</h2>
-        <button className="icon-btn" onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}>→</button>
+        <button onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}><ChevronRight /></button>
       </div>
 
-      <div className="summary-card hours">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-          <div className="card-title" style={{ marginBottom: 0 }}>Відпрацьовано годин</div>
-          <select 
-            value={hoursFilter} 
-            onChange={e => setHoursFilter(e.target.value)}
-            style={{ 
-              background: 'rgba(255,255,255,0.1)', 
-              color: 'white', 
-              border: '1px solid rgba(255,255,255,0.2)', 
-              borderRadius: '4px', 
-              fontSize: '0.75rem', 
-              padding: '2px 5px',
-              outline: 'none',
-              backdropFilter: 'blur(10px)'
-            }}
-          >
-            <option value="ALL">Всі (Загальні)</option>
-            {uniqueRates.map(rate => (
-              <option key={rate} value={rate}>По {rate}</option>
-            ))}
-          </select>
+      <div className="bento-grid">
+        <div className="bento-card hero-card">
+          <div className="bento-icon"><WalletCards size={20} /></div>
+          <h3>У кишені</h3>
+          <div className={`${inPocket >= 0 ? 'value-positive' : 'value-negative'} huge-value`}>
+            {inPocket >= 0 ? '+' : ''}{formatMoney(inPocket)}
+          </div>
+          <div className="card-subtitle">Всі аванси мінус витрати</div>
         </div>
-        <div className="card-value amount-neutral">{filteredHours.toFixed(1)} год</div>
-      </div>
 
-      <div className="summary-card gross">
-        <div className="card-title">Зароблено не чистими</div>
-        <div className="card-value amount-positive">{formatMoney(gross)}</div>
-      </div>
+        <div className="bento-card">
+          <div className="bento-icon"><Clock size={20} /></div>
+          <div className="bento-header-row">
+            <h3>Години</h3>
+            <select value={hoursFilter} onChange={e => setHoursFilter(e.target.value)} className="micro-select">
+              <option value="ALL">Всі</option>
+              {uniqueRates.map(rate => (<option key={rate} value={rate}>{rate}</option>))}
+            </select>
+          </div>
+          <div className="value-neutral">{filteredHours.toFixed(1)} <span className="unit">год</span></div>
+        </div>
 
-      <div className="summary-card advances">
-        <div className="card-title">Отримано авансів</div>
-        <div className="card-value amount-neutral">{formatMoney(advanceAmount)}</div>
-      </div>
+        <div className="bento-card">
+          <div className="bento-icon"><TrendingUp size={20} /></div>
+          <h3>Зароблено</h3>
+          <div className="value-neutral">{formatMoney(gross)}</div>
+        </div>
 
-      <div className="summary-card expenses">
-        <div className="card-title">Витрати</div>
-        <div className="card-value amount-negative">-{formatMoney(expenseAmount)}</div>
-      </div>
+        <div className="bento-card">
+          <div className="bento-icon"><Banknote size={20} /></div>
+          <h3>Аванси</h3>
+          <div className="value-positive">+{formatMoney(advanceAmount)}</div>
+        </div>
 
-      <div className="summary-card in-pocket">
-        <div className="card-title">У кишені</div>
-        <div className={`card-value ${inPocket >= 0 ? 'amount-positive' : 'amount-negative'}`}>
-          {inPocket >= 0 ? '+' : ''}{formatMoney(inPocket)}
+        <div className="bento-card">
+          <div className="bento-icon"><TrendingDown size={20} /></div>
+          <h3>Витрати</h3>
+          <div className="value-negative">-{formatMoney(expenseAmount)}</div>
+        </div>
+
+        <div className="bento-card hero-card" style={{ padding: '1.5rem', gridRow: 'auto' }}>
+          <div className="bento-icon" style={{ margin: '0 auto 0.5rem', width: '38px', height: '38px' }}><CheckCircle2 size={20} /></div>
+          <h3>До виплати (Чистими)</h3>
+          <div className="value-positive huge-value" style={{ fontSize: '2.2rem' }}>{formatMoney(net)}</div>
         </div>
       </div>
 
-      <div className="summary-card net-pay">
-        <div className="card-title">Залишок до виплати (Чистими)</div>
-        <div className="card-value amount-positive">{formatMoney(net)}</div>
-      </div>
-
-      <h3 style={{marginTop: '2rem'}}>Історія заробітку та витрат</h3>
+      <h3 className="section-title">Історія операцій</h3>
       {currentMonthRecords.length === 0 ? (
-        <p style={{color: 'var(--text-secondary)', textAlign: 'center', marginTop: '2rem'}}>Немає записів за цей місяць.</p>
+        <div className="empty-state">
+          <Package size={48} strokeWidth={1} />
+          <p>Немає записів за цей місяць</p>
+        </div>
       ) : (
         <div className="history-list">
           {currentMonthRecords.map(record => (
             <div key={record.id} className="history-item">
-              <div className="item-details">
-                <h4>
-                  {record.type === 'work' ? 'Відпрацьовано' : 
-                   (record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс')) ? 'Аванс' : 
-                   record.details?.category || 'Витрата'}
-                </h4>
-                <p>
-                  {new Date(record.date).toLocaleDateString('uk-UA')} 
-                  {record.type === 'work' && ` • ${record.details.hours.toFixed(1)} год`}
-                  {record.type === 'expense' && record.details?.comment && ` • ${record.details.comment}`}
-                </p>
-              </div>
-              <div style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-end'}}>
-                <div className={`item-amount ${record.type === 'work' ? 'amount-positive' : 'amount-negative'}`}>
-                  {record.type === 'work' ? '+' : '-'}{formatMoney(record.amount)}
+              <div className="history-info">
+                <div className="history-icon">
+                  {record.type === 'work' ? <Clock size={18} /> : 
+                   (record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс')) ? <Banknote size={18} /> : 
+                   <WalletCards size={18} />}
                 </div>
-                <button className="delete-btn" onClick={() => deleteRecord(record.id)}>Видалити</button>
+                <div>
+                  <h4>
+                    {record.type === 'work' ? 'Зміна' : 
+                     (record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс')) ? 'Аванс' : 
+                     record.details?.category || 'Витрата'}
+                  </h4>
+                  <p>
+                    {new Date(record.date).toLocaleDateString('uk-UA', {day: 'numeric', month: 'short'})} 
+                    {record.type === 'work' && ` • ${record.details.hours.toFixed(1)} год`}
+                    {record.type === 'expense' && record.details?.comment && ` • ${record.details.comment}`}
+                  </p>
+                </div>
+              </div>
+              <div className="history-actions">
+                <div className={record.type === 'work' || record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс') ? 'value-positive' : 'value-negative'}>
+                  {record.type === 'work' || record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс') ? '+' : '-'}{formatMoney(record.amount)}
+                </div>
+                <button className="delete-btn" onClick={() => deleteRecord(record.id)}><Trash2 size={16} /></button>
               </div>
             </div>
           ))}
@@ -255,7 +248,6 @@ function AnalyticsView({ records, currency, setCurrency, currentDate, setCurrent
 }
 
 function AddWorkView({ addRecord }) {
-  // Local timezone offset handling to get accurate today's date string YYYY-MM-DD
   const today = new Date();
   const offset = today.getTimezoneOffset() * 60000;
   const localISOTime = (new Date(today - offset)).toISOString().split('T')[0];
@@ -269,55 +261,51 @@ function AddWorkView({ addRecord }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!rate) return alert("Вкажіть ставку");
-    
     const [startH, startM] = start.split(':').map(Number);
     const [endH, endM] = end.split(':').map(Number);
-    
     let totalMinutes = (endH * 60 + endM) - (startH * 60 + startM);
-    if (totalMinutes < 0) totalMinutes += 24 * 60; // handle overnight
-    
+    if (totalMinutes < 0) totalMinutes += 24 * 60;
     const workMinutes = Math.max(0, totalMinutes - Number(lunch));
     const workHours = workMinutes / 60;
-    const earned = workHours * Number(rate); // Always assumed stored in base currency (CZK)
-
-    addRecord({
-      type: 'work',
-      date,
-      amount: earned,
-      details: { hours: workHours, rate: Number(rate) }
-    });
-    
+    addRecord({ type: 'work', date, amount: workHours * Number(rate), details: { hours: workHours, rate: Number(rate) } });
     alert('Години успішно збережено!');
-    // Reset rate optional, but keep it for convenience or reset if wanted.
   };
 
   return (
-    <div className="form-container">
-      <h1 style={{marginBottom: '1.5rem'}}>Робочі години</h1>
-      <form onSubmit={handleSubmit}>
+    <div className="fade-in">
+      <header className="dashboard-header">
+        <div className="header-title">
+          <h1>Додати зміну</h1>
+          <p>Зафіксуйте свій робочий час</p>
+        </div>
+      </header>
+      
+      <form className="modern-form" onSubmit={handleSubmit}>
         <div className="form-group">
           <label>Дата</label>
           <input type="date" required value={date} onChange={e => setDate(e.target.value)} />
         </div>
         <div className="input-row">
           <div className="form-group">
-            <label>Початок роботи</label>
+            <label>Початок</label>
             <input type="time" required value={start} onChange={e => setStart(e.target.value)} />
           </div>
           <div className="form-group">
-            <label>Кінець роботи</label>
+            <label>Кінець</label>
             <input type="time" required value={end} onChange={e => setEnd(e.target.value)} />
           </div>
         </div>
         <div className="form-group">
-          <label>Час на обід (хвилини)</label>
+          <label>Обід (хв)</label>
           <input type="number" required min="0" value={lunch} onChange={e => setLunch(e.target.value)} />
         </div>
         <div className="form-group">
-          <label>Ставка на годину (CZK)</label>
-          <input type="number" required min="1" step="0.01" value={rate} onChange={e => setRate(e.target.value)} placeholder="Наприклад: 150" />
+          <label>Ставка (за год)</label>
+          <input type="number" required min="1" step="0.01" value={rate} onChange={e => setRate(e.target.value)} placeholder="150" />
         </div>
-        <button type="submit" className="btn-primary">Зберегти</button>
+        <button type="submit" className="btn-primary">
+          <CheckCircle2 size={20} /> Зберегти зміну
+        </button>
       </form>
     </div>
   );
@@ -330,21 +318,21 @@ function AddExpenseView({ addRecord }) {
 
   const [date, setDate] = useState(localISOTime);
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState(''); // 'Їжа', 'Розваги', 'Відпочинок', 'Аванс', 'Інше'
+  const [category, setCategory] = useState(''); 
   const [comment, setComment] = useState('');
 
+  const categories = [
+    { name: 'Їжа', icon: <Coffee size={18} /> },
+    { name: 'Розваги', icon: <Gamepad2 size={18} /> },
+    { name: 'Відпочинок', icon: <Palmtree size={18} /> },
+    { name: 'Аванс', icon: <Banknote size={18} /> },
+    { name: 'Інше', icon: <Package size={18} /> }
+  ];
+
   const handleCategorySelect = (cat) => {
-    if (!amount) {
-      alert("Спершу вкажіть суму витрат!");
-      return;
-    }
-    
+    if (!amount) return alert("Спершу вкажіть суму витрат!");
     setCategory(cat);
-    
-    // Auto submit if not 'Інше'
-    if (cat !== 'Інше') {
-      submitExpense(cat, '');
-    }
+    if (cat !== 'Інше') submitExpense(cat, '');
   };
 
   const submitExpense = (selectedCat, note) => {
@@ -355,48 +343,55 @@ function AddExpenseView({ addRecord }) {
       details: { category: selectedCat, comment: note }
     });
     alert(`${selectedCat} успішно додано!`);
-    setAmount('');
-    setCategory('');
-    setComment('');
-  };
-
-  const handleManualSubmit = () => {
-    if (!amount) return alert("Вкажіть суму");
-    submitExpense('Інше', comment);
+    setAmount(''); setCategory(''); setComment('');
   };
 
   return (
-    <div className="form-container">
-      <h1 style={{marginBottom: '1.5rem'}}>Додаткові витрати</h1>
-      
-      <div className="form-group">
-        <label>Дата</label>
-        <input type="date" required value={date} onChange={e => setDate(e.target.value)} />
-      </div>
-      
-      <div className="form-group">
-        <label>Сума витрат (CZK)</label>
-        <input type="number" required min="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" />
-      </div>
-
-      <label style={{display: 'block', color: 'var(--text-secondary)', marginBottom: '0.8rem', fontSize: '0.9rem'}}>Категорія</label>
-      <div className="category-grid">
-        <button className={`category-btn ${category === 'Їжа' ? 'active' : ''}`} onClick={() => handleCategorySelect('Їжа')}>🍔 Їжа</button>
-        <button className={`category-btn ${category === 'Розваги' ? 'active' : ''}`} onClick={() => handleCategorySelect('Розваги')}>🎮 Розваги</button>
-        <button className={`category-btn ${category === 'Відпочинок' ? 'active' : ''}`} onClick={() => handleCategorySelect('Відпочинок')}>🏖 Відпочинок</button>
-        <button className={`category-btn ${category === 'Аванс' ? 'active' : ''}`} onClick={() => handleCategorySelect('Аванс')}>💸 Аванс</button>
-        <button className={`category-btn ${category === 'Інше' ? 'active' : ''}`} style={{gridColumn: 'span 2'}} onClick={() => { setCategory('Інше'); }}>📦 Інше</button>
-      </div>
-
-      {category === 'Інше' && (
-        <div style={{marginTop: '1.5rem', animation: 'slideUp 0.3s ease-out'}}>
-          <div className="form-group">
-            <label>Коментар (На що пішли кошти?)</label>
-            <input type="text" value={comment} onChange={e => setComment(e.target.value)} placeholder="Введіть коментар..." />
-          </div>
-          <button onClick={handleManualSubmit} className="btn-primary">Додати витрату</button>
+    <div className="fade-in">
+      <header className="dashboard-header">
+        <div className="header-title">
+          <h1>Витрати</h1>
+          <p>Фіксуйте рух коштів</p>
         </div>
-      )}
+      </header>
+      
+      <div className="modern-form">
+        <div className="form-group">
+          <label>Дата</label>
+          <input type="date" required value={date} onChange={e => setDate(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label>Сума</label>
+          <div className="amount-input-wrapper">
+            <input type="number" required min="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" />
+          </div>
+        </div>
+
+        <label className="category-label">Категорія</label>
+        <div className="category-grid">
+          {categories.map(cat => (
+            <button 
+              key={cat.name} 
+              className={`category-btn ${category === cat.name ? 'active' : ''}`} 
+              onClick={() => handleCategorySelect(cat.name)}
+            >
+              {cat.icon} {cat.name}
+            </button>
+          ))}
+        </div>
+
+        {category === 'Інше' && (
+          <div className="other-comment-box fade-in">
+            <div className="form-group">
+              <label>Коментар</label>
+              <input type="text" value={comment} onChange={e => setComment(e.target.value)} placeholder="На що пішли кошти?" />
+            </div>
+            <button onClick={() => { if(!amount) alert("Вкажіть суму"); else submitExpense('Інше', comment); }} className="btn-primary">
+              <CheckCircle2 size={20} /> Додати витрату
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
