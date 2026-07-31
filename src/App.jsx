@@ -23,34 +23,7 @@ function App() {
   const [currency, setCurrency] = useState('CZK');
   const [rates, setRates] = useState({ CZK: 1, UAH: 1.7, USD: 0.043, EUR: 0.04 });
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [clientId] = useState(() => {
-    let id = localStorage.getItem('timeTrackerClientId');
-    if (!id) {
-      id = 'client_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-      localStorage.setItem('timeTrackerClientId', id);
-    }
-    return id;
-  });
-  const [telegramToken, setTelegramToken] = useState(() => localStorage.getItem('timeTrackerBotToken') || '');
 
-  useEffect(() => {
-    localStorage.setItem('timeTrackerBotToken', telegramToken);
-  }, [telegramToken]);
-
-  useEffect(() => {
-    fetch('http://16.171.25.123:3000/api/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        clientId,
-        lang,
-        currency,
-        botToken: telegramToken,
-        records,
-        rates
-      })
-    }).catch(err => console.log('Sync error:', err));
-  }, [clientId, lang, currency, telegramToken, records, rates]);
 
 
   useEffect(() => {
@@ -122,8 +95,6 @@ function App() {
             setLang={setLang}
             currency={currency}
             setCurrency={setCurrency}
-            telegramToken={telegramToken}
-            setTelegramToken={setTelegramToken}
           />
         )}
       </div>
@@ -485,10 +456,7 @@ function AddExpenseView({ t, addRecord }) {
 }
 
 
-function SettingsView({ t, lang, setLang, currency, setCurrency, telegramToken, setTelegramToken }) {
-  // Use useState to avoid import conflicts, but since it's in the same file, useState is already imported at the top.
-  const [tokenInput, setTokenInput] = useState(telegramToken || '');
-
+function SettingsView({ t, lang, setLang, currency, setCurrency }) {
   return (
     <div className="fade-in">
       <header className="dashboard-header">
@@ -516,39 +484,6 @@ function SettingsView({ t, lang, setLang, currency, setCurrency, telegramToken, 
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
           </select>
-        </div>
-
-        <div className="form-group" style={{marginTop: '2rem'}}>
-          <label>{t('telegram_bot')}</label>
-          <input 
-            type="text" 
-            placeholder={t('bot_token')} 
-            value={tokenInput} 
-            onChange={e => setTokenInput(e.target.value)} 
-            disabled={!!telegramToken}
-          />
-          <p style={{fontSize: '0.8rem', opacity: 0.7, marginTop: '0.5rem'}}>Надішліть /start вашому боту, щоб отримати меню.</p>
-          
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-            {!telegramToken ? (
-              <button 
-                className="btn-primary" 
-                style={{flex: 1}} 
-                onClick={() => setTelegramToken(tokenInput)}
-                disabled={!tokenInput}
-              >
-                Прив'язати
-              </button>
-            ) : (
-              <button 
-                className="btn-danger" 
-                style={{flex: 1, backgroundColor: 'var(--expense-color)', color: 'white', border: 'none', padding: '0.8rem', borderRadius: '1rem', fontWeight: 'bold'}} 
-                onClick={() => { setTelegramToken(''); setTokenInput(''); }}
-              >
-                Відв'язати
-              </button>
-            )}
-          </div>
         </div>
       </div>
     </div>
