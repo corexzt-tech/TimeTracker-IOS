@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, WalletCards, Coffee, Gamepad2, Palmtree, Banknote, Package, ChevronLeft, ChevronRight, Trash2, Clock, CheckCircle2, TrendingUp, TrendingDown, LayoutDashboard } from 'lucide-react';
+import { Plus, WalletCards, Coffee, Gamepad2, Palmtree, Banknote, Package, ChevronLeft, ChevronRight, Trash2, Clock, CheckCircle2, TrendingUp, TrendingDown, LayoutDashboard, FileDown } from 'lucide-react';
 import { useTranslation } from './i18n';
+import { exportPDF } from './pdfExport';
 import './index.css';
 
 const CURRENCIES = {
@@ -83,6 +84,7 @@ function App() {
             formatMoney={formatMoney}
             deleteRecord={deleteRecord}
             lang={lang}
+            rates={rates}
           />
         )}
         {activeTab === 'addWork' && (
@@ -112,7 +114,7 @@ function App() {
   );
 }
 
-function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurrentDate, formatMoney, deleteRecord, lang }) {
+function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurrentDate, formatMoney, deleteRecord, lang, rates }) {
   const [hoursFilter, setHoursFilter] = useState('ALL');
 
   const currentYearMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
@@ -163,11 +165,21 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
           <h1>{t('dashboard')}</h1>
           <p>{t('financial_picture')}</p>
         </div>
-        <select className="sleek-select" value={currency} onChange={e => setCurrency(e.target.value)} style={{ marginRight: '60px' }}>
-          {Object.keys(CURRENCIES).map(c => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
+        <div style={{ display: 'flex', gap: '0.5rem', marginRight: '60px' }}>
+          <select className="sleek-select" value={currency} onChange={e => setCurrency(e.target.value)}>
+            {Object.keys(CURRENCIES).map(c => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <button 
+            className="sleek-select" 
+            style={{ padding: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            onClick={() => exportPDF(currentMonthRecords, formatMonth(currentDate), currency, rates, lang)}
+            title="Export PDF"
+          >
+            <FileDown size={20} />
+          </button>
+        </div>
       </header>
 
       <div className="month-controller">
@@ -295,7 +307,18 @@ function AddWorkView({ t, addRecord }) {
     if (totalMinutes < 0) totalMinutes += 24 * 60;
     const workMinutes = Math.max(0, totalMinutes - Number(lunch));
     const workHours = workMinutes / 60;
-    addRecord({ type: 'work', date, amount: workHours * Number(rate), details: { hours: workHours, rate: Number(rate) } });
+    addRecord({ 
+      type: 'work', 
+      date, 
+      amount: workHours * Number(rate), 
+      details: { 
+        hours: workHours, 
+        rate: Number(rate),
+        start: start,
+        end: end,
+        lunch: Number(lunch)
+      } 
+    });
     alert(t('hours_saved'));
   };
 

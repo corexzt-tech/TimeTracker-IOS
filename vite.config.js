@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
-  base: '/TimeTracker-IOS/',
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/TimeTracker-IOS/' : '/',
   plugins: [
     react(),
     VitePWA({
@@ -32,4 +32,4 @@ export default defineConfig({
       }
     })
   ],
-})
+}))
