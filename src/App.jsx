@@ -23,6 +23,14 @@ function App() {
   const [currency, setCurrency] = useState('CZK');
   const [rates, setRates] = useState({ CZK: 1, UAH: 1.7, USD: 0.043, EUR: 0.04 });
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [clientId] = useState(() => {
+    let id = localStorage.getItem('timeTrackerClientId');
+    if (!id) {
+      id = 'client_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      localStorage.setItem('timeTrackerClientId', id);
+    }
+    return id;
+  });
   const [telegramToken, setTelegramToken] = useState(() => localStorage.getItem('timeTrackerBotToken') || '');
 
   useEffect(() => {
@@ -30,87 +38,19 @@ function App() {
   }, [telegramToken]);
 
   useEffect(() => {
-    if (!telegramToken) return;
-    let offset = 0;
-    let isPolling = true;
-    
-    const poll = async () => {
-      if (!isPolling) return;
-      try {
-        const res = await fetch(`https://api.telegram.org/bot${telegramToken}/getUpdates?offset=${offset}&timeout=30`);
-        const data = await res.json();
-        if (data.ok && data.result.length > 0) {
-          for (let update of data.result) {
-            offset = update.update_id + 1;
-            
-            const chatId = update.message?.chat?.id || update.callback_query?.message?.chat?.id;
-            const text = update.message?.text;
-            const cbData = update.callback_query?.data;
-            
-            if (text === '/start') {
-              await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  chat_id: chatId,
-                  text: 'Оберіть мову / Choose language:',
-                  reply_markup: {
-                    inline_keyboard: [
-                      [{ text: 'Українська', callback_data: 'lang_uk' }, { text: 'Čeština', callback_data: 'lang_cs' }],
-                      [{ text: 'English', callback_data: 'lang_en' }, { text: 'Русский', callback_data: 'lang_ru' }]
-                    ]
-                  }
-                })
-              });
-            } else if (cbData && cbData.startsWith('lang_')) {
-              const selectedLang = cbData.split('_')[1];
-              await fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  chat_id: chatId,
-                  text: 'Мову обрано! / Language selected!',
-                  reply_markup: {
-                    inline_keyboard: [[{ text: 'Отримати звіт 📄', callback_data: `report_${selectedLang}` }]]
-                  }
-                })
-              });
-            } else if (cbData && cbData.startsWith('report_')) {
-              const selectedLang = cbData.split('_')[1];
-              
-              // We need to filter for current month based on what is in state
-              const monthString = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
-              const currentYearMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-              const currentMonthRecords = records.filter(r => r.date.startsWith(currentYearMonth)).sort((a, b) => new Date(b.date) - new Date(a.date));
-              
-              const pdfBlob = exportPDF(currentMonthRecords, monthString, currency, rates, selectedLang, true);
-              
-              const formData = new FormData();
-              formData.append('chat_id', chatId);
-              formData.append('document', pdfBlob, `Report_${monthString}.pdf`);
-              
-              await fetch(`https://api.telegram.org/bot${telegramToken}/sendDocument`, {
-                method: 'POST',
-                body: formData
-              });
-            }
-          }
-        }
-      } catch (err) {
-        if (isPolling) {
-          setTimeout(poll, 3000); // Retry after error
-          return;
-        }
-      }
-      
-      if (isPolling) {
-        poll(); // Immediate next long-poll request
-      }
-    };
-    
-    poll();
-    return () => { isPolling = false; };
-  }, [telegramToken, records, currency, rates]);
+    fetch('http://16.171.25.123:3000/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientId,
+        lang,
+        currency,
+        botToken: telegramToken,
+        records,
+        rates
+      })
+    }).catch(err => console.log('Sync error:', err));
+  }, [clientId, lang, currency, telegramToken, records, rates]);
 
 
   useEffect(() => {
