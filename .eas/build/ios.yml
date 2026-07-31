@@ -1,0 +1,24 @@
+build:
+  name: Unsigned iOS IPA Build
+  steps:
+    - eas/checkout
+    - run:
+        name: Install Dependencies
+        command: npm install
+    - run:
+        name: Build Web Assets
+        command: npm run build
+    - run:
+        name: Sync Capacitor
+        command: npx cap sync ios
+    - run:
+        name: Build iOS App (Unsigned)
+        command: cd ios/App && (xcodebuild build -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath $PWD/DerivedData CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO > xcodebuild_log.txt 2>&1 || true)
+    - run:
+        name: Package IPA or Logs
+        command: cd ios/App && mkdir -p build/Payload && (cp -r DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/ 2>/dev/null || true) && cd build && zip -r TimeTracker.ipa Payload ../xcodebuild_log.txt
+    - eas/upload_artifact:
+        name: Upload IPA
+        inputs:
+          type: build-artifact
+          path: ios/App/build/TimeTracker.ipa
