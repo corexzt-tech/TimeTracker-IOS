@@ -21,7 +21,7 @@ export const translations = {
   date: { uk: 'Дата', cs: 'Datum', en: 'Date', ru: 'Дата' },
   start: { uk: 'Початок', cs: 'Začátek', en: 'Start', ru: 'Начало' },
   end: { uk: 'Кінець', cs: 'Konec', en: 'End', ru: 'Конец' },
-  lunch: { uk: 'Обід (хв)', cs: 'Oběd (min)', en: 'Lunch (min)', ru: 'Обед (мин)' },
+  lunch: { uk: 'Перерви (хв)', cs: 'Přestávky (min)', en: 'Breaks (min)', ru: 'Перерывы (мин)' },
   rate: { uk: 'Ставка (за год)', cs: 'Sazba (za hod)', en: 'Rate (per hr)', ru: 'Ставка (в час)' },
   enter_rate: { uk: 'Вкажіть ставку', cs: 'Zadejte sazbu', en: 'Enter rate', ru: 'Укажите ставку' },
   hours_saved: { uk: 'Години успішно збережено!', cs: 'Hodiny úspěšně uloženy!', en: 'Hours saved successfully!', ru: 'Часы успешно сохранены!' },
