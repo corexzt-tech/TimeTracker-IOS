@@ -80,6 +80,7 @@ function App() {
             deleteRecord={deleteRecord}
             lang={lang}
             rates={rates}
+            addRecord={addRecord}
           />
         )}
         {activeTab === 'addWork' && (
@@ -122,7 +123,7 @@ function App() {
   );
 }
 
-function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurrentDate, formatMoney, deleteRecord, lang, rates }) {
+function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurrentDate, formatMoney, deleteRecord, lang, rates, addRecord }) {
   const [hoursFilter, setHoursFilter] = useState('ALL');
 
   const currentYearMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
@@ -139,7 +140,18 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
     return Array.from(rates).sort((a, b) => a - b);
   }, [currentMonthRecords]);
 
-  const { gross, totalHours, filteredHours, advanceAmount, expenseAmount, inPocket, net } = useMemo(() => {
+  const globalInPocket = useMemo(() => {
+    let _advance = 0, _expense = 0;
+    records.forEach(r => {
+      const isAdvance = r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс') || (r.type === 'expense' && r.details?.category === 'Виплата') || r.details?.category === 'Виплата';
+      const isExpense = r.type === 'expense' && !isAdvance;
+      if (isAdvance) _advance += r.amount;
+      if (isExpense) _expense += r.amount;
+    });
+    return _advance - _expense;
+  }, [records]);
+
+  const { gross, totalHours, filteredHours, advanceAmount, expenseAmount, net } = useMemo(() => {
     let _gross = 0, _hours = 0, _filteredHours = 0, _advance = 0, _expense = 0;
     
     currentMonthRecords.forEach(r => {
@@ -152,18 +164,38 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
           }
         }
       }
-      const isAdvance = r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс');
+      const isAdvance = r.type === 'advance' || (r.type === 'expense' && r.details?.category === 'Аванс') || (r.type === 'expense' && r.details?.category === 'Виплата') || r.details?.category === 'Виплата';
       const isExpense = r.type === 'expense' && !isAdvance;
       
       if (isAdvance) _advance += r.amount;
       if (isExpense) _expense += r.amount;
     });
     
-    return { gross: _gross, totalHours: _hours, filteredHours: _filteredHours, advanceAmount: _advance, expenseAmount: _expense, inPocket: _advance - _expense, net: _gross - _advance };
+    return { gross: _gross, totalHours: _hours, filteredHours: _filteredHours, advanceAmount: _advance, expenseAmount: _expense, net: _gross - _advance };
   }, [currentMonthRecords, hoursFilter]);
 
   const formatMonth = (date) => {
     return date.toLocaleString(lang === 'uk' || lang === 'ru' ? 'uk-UA' : (lang === 'cs' ? 'cs-CZ' : 'en-US'), { month: 'long', year: 'numeric' }).replace(/ р\./, '');
+  };
+
+  const handlePayout = () => {
+    if (net <= 0) return;
+    const now = new Date();
+    let payoutDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    if (currentDate.getFullYear() === now.getFullYear() && currentDate.getMonth() === now.getMonth()) {
+      payoutDate = now;
+    } else if (payoutDate > now) {
+      payoutDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    }
+    const offset = payoutDate.getTimezoneOffset() * 60000;
+    const localISOTime = (new Date(payoutDate - offset)).toISOString().split('T')[0];
+
+    addRecord({
+      type: 'advance',
+      date: localISOTime,
+      amount: net,
+      details: { category: 'Виплата', comment: t('payout_category') }
+    });
   };
 
   return (
@@ -200,8 +232,8 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
         <div className="bento-card hero-card">
           <div className="bento-icon"><WalletCards size={20} /></div>
           <h3>{t('in_pocket')}</h3>
-          <div className={`${inPocket >= 0 ? 'value-positive' : 'value-negative'} huge-value`}>
-            {inPocket >= 0 ? '+' : ''}{formatMoney(inPocket)}
+          <div className={`${globalInPocket >= 0 ? 'value-positive' : 'value-negative'} huge-value`}>
+            {globalInPocket >= 0 ? '+' : ''}{formatMoney(globalInPocket)}
           </div>
           <div className="card-subtitle">{t('advances_minus_expenses')}</div>
         </div>
@@ -236,10 +268,19 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
           <div className="value-negative">-{formatMoney(expenseAmount)}</div>
         </div>
 
-        <div className="bento-card hero-card" style={{ padding: '1.5rem', gridRow: 'auto' }}>
+        <div className="bento-card hero-card" style={{ padding: '1.5rem', gridRow: 'auto', position: 'relative' }}>
           <div className="bento-icon" style={{ margin: '0 auto 0.5rem', width: '38px', height: '38px' }}><CheckCircle2 size={20} /></div>
           <h3>{t('to_pay')}</h3>
           <div className="value-positive huge-value" style={{ fontSize: '2.2rem' }}>{formatMoney(net)}</div>
+          {net > 0 && (
+            <button 
+              className="btn-primary" 
+              style={{ marginTop: '1rem', width: '100%', padding: '0.6rem' }}
+              onClick={handlePayout}
+            >
+              {t('payout')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -253,10 +294,11 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
         <div className="history-list">
           {currentMonthRecords.map(record => {
             const isWork = record.type === 'work';
-            const isAdvance = record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс');
+            const isAdvance = record.type === 'advance' || (record.type === 'expense' && record.details?.category === 'Аванс') || (record.type === 'expense' && record.details?.category === 'Виплата') || (record.details?.category === 'Виплата');
             
             let catName = record.details?.category || t('expense');
             if (isWork) catName = t('shift');
+            else if (record.details?.category === 'Виплата') catName = t('payout_category');
             else if (isAdvance) catName = t('advance');
             else {
               if (catName === 'Їжа') catName = t('food');

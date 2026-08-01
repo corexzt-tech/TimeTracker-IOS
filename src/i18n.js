@@ -49,7 +49,9 @@ export const translations = {
   enter_amount: { uk: 'Вкажіть суму', cs: 'Zadejte částku', en: 'Enter amount', ru: 'Укажите сумму' },
   add_expense: { uk: 'Додати витрату', cs: 'Přidat výdaj', en: 'Add expense', ru: 'Добавить расход' },
   specify_amount_first: { uk: 'Спершу вкажіть суму витрат!', cs: 'Nejprve zadejte částku výdaje!', en: 'Specify expense amount first!', ru: 'Сначала укажите сумму расхода!' },
-  added_success: { uk: 'успішно додано!', cs: 'úspěšně přidáno!', en: 'added successfully!', ru: 'успешно добавлено!' }
+  added_success: { uk: 'успішно додано!', cs: 'úspěšně přidáno!', en: 'added successfully!', ru: 'успешно добавлено!' },
+  payout: { uk: 'Виплатити', cs: 'Vyplatit', en: 'Payout', ru: 'Выплатить' },
+  payout_category: { uk: 'Виплата', cs: 'Výplata', en: 'Payout', ru: 'Выплата' }
 };
 
 export function useTranslation(lang) {
