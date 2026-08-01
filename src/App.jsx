@@ -229,13 +229,22 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
       </div>
 
       <div className="bento-grid">
-        <div className="bento-card hero-card">
+        <div className="bento-card hero-card" style={{ position: 'relative' }}>
           <div className="bento-icon"><WalletCards size={20} /></div>
           <h3>{t('in_pocket')}</h3>
           <div className={`${globalInPocket >= 0 ? 'value-positive' : 'value-negative'} huge-value`}>
             {globalInPocket >= 0 ? '+' : ''}{formatMoney(globalInPocket)}
           </div>
           <div className="card-subtitle">{t('advances_minus_expenses')}</div>
+          {net > 0 && (
+            <button 
+              className="btn-primary" 
+              style={{ marginTop: '1rem', width: '100%', padding: '0.6rem' }}
+              onClick={handlePayout}
+            >
+              {t('payout')}
+            </button>
+          )}
         </div>
 
         <div className="bento-card">
@@ -268,19 +277,10 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
           <div className="value-negative">-{formatMoney(expenseAmount)}</div>
         </div>
 
-        <div className="bento-card hero-card" style={{ padding: '1.5rem', gridRow: 'auto', position: 'relative' }}>
+        <div className="bento-card hero-card" style={{ padding: '1.5rem', gridRow: 'auto' }}>
           <div className="bento-icon" style={{ margin: '0 auto 0.5rem', width: '38px', height: '38px' }}><CheckCircle2 size={20} /></div>
           <h3>{t('to_pay')}</h3>
           <div className="value-positive huge-value" style={{ fontSize: '2.2rem' }}>{formatMoney(net)}</div>
-          {net > 0 && (
-            <button 
-              className="btn-primary" 
-              style={{ marginTop: '1rem', width: '100%', padding: '0.6rem' }}
-              onClick={handlePayout}
-            >
-              {t('payout')}
-            </button>
-          )}
         </div>
       </div>
 
