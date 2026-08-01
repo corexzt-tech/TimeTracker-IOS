@@ -236,15 +236,14 @@ function AnalyticsView({ t, records, currency, setCurrency, currentDate, setCurr
             {globalInPocket >= 0 ? '+' : ''}{formatMoney(globalInPocket)}
           </div>
           <div className="card-subtitle">{t('advances_minus_expenses')}</div>
-          {net > 0 && (
-            <button 
-              className="btn-primary" 
-              style={{ marginTop: '1rem', width: '100%', padding: '0.6rem' }}
-              onClick={handlePayout}
-            >
-              {t('payout')}
-            </button>
-          )}
+          <button 
+            className="btn-primary" 
+            style={{ marginTop: '1rem', width: '100%', padding: '0.6rem', opacity: net > 0 ? 1 : 0.5 }}
+            onClick={handlePayout}
+            disabled={net <= 0}
+          >
+            {t('payout')}
+          </button>
         </div>
 
         <div className="bento-card">
